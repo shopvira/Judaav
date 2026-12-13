@@ -682,7 +682,7 @@ async function loadJudaavChatInbox() {
     const friendsSnap = await getDocs(collection(db,"users",user.uid,"friends"));
     chatFriends = friendsSnap.docs.map(d => d.data()).filter(f => f.uid);
     if (inboxUnsubscribe) inboxUnsubscribe();
-    const inboxQuery = query(collection(db,"chats"),where("participants","array-contains",user.uid),orderBy("updatedAt","desc"),limit(50));
+    const inboxQuery = query(collection(db,"chats"),where("participants","array-contains",user.uid),limit(50));
     inboxUnsubscribe = onSnapshot(inboxQuery, snapshot => {
       const chats = snapshot.docs.map(d => {
         const data = d.data();
