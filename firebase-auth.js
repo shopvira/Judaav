@@ -4,7 +4,7 @@ import {
   signOut, onAuthStateChanged, updateProfile
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 import {
-  getFirestore, doc, setDoc, serverTimestamp
+  getFirestore, doc, setDoc, serverTimestamp, collection, getDocs, query, where, limit, updateDoc
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -121,12 +121,14 @@ form.addEventListener("submit", async e => {
         uid: credential.user.uid, name: displayName, email,
         createdAt: serverTimestamp(), updatedAt: serverTimestamp()
       });
+      await setDoc(doc(db, "publicProfiles", credential.user.uid), { uid: credential.user.uid, name: displayName, bio: "", photoURL: "", updatedAt: serverTimestamp() });
     } else {
       credential = await signInWithEmailAndPassword(auth, email, password);
       await setDoc(doc(db, "users", credential.user.uid), {
         uid: credential.user.uid, name: credential.user.displayName || "",
         email, lastLoginAt: serverTimestamp()
       }, { merge: true });
+      await setDoc(doc(db, "publicProfiles", credential.user.uid), { uid: credential.user.uid, name: credential.user.displayName || "", photoURL: credential.user.photoURL || "", updatedAt: serverTimestamp() }, { merge: true });
     }
     closeAuth();
     message.textContent = "";
@@ -288,6 +290,7 @@ profileLayer.querySelector("form").addEventListener("submit", async event => {
       uid: user.uid, name: displayName, email: user.email || "",
       bio, photoURL: photoURL || "", updatedAt: serverTimestamp()
     }, { merge: true });
+    await setDoc(doc(db, "publicProfiles", user.uid), { uid: user.uid, name: displayName, bio, photoURL: photoURL || "", updatedAt: serverTimestamp() }, { merge: true });
     savedPhotoURL = photoURL || "";
     selectedProfileFile = null;
     paintJudaavProfile(user);
@@ -307,3 +310,174 @@ profileButton?.addEventListener("click", event => {
   else showAuth("login");
 }, true);
 onAuthStateChanged(auth, user => { if (user) paintJudaavProfile(user); });
+
+
+// JUDAAV Friends Phase: public profile directory, requests and accepted friends.
+const friendsStyle = document.createElement("style");
+friendsStyle.textContent = `
+#ja-friends-layer{display:none;position:fixed;inset:0;z-index:1002;background:#17132688;align-items:center;justify-content:center;padding:14px;font-family:'DM Sans',sans-serif}
+#ja-friends-layer.open{display:flex}
+.jaf-card{width:min(650px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 70px #17132633}
+.jaf-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:#242337;font:800 19px Manrope,sans-serif}
+.jaf-close{border:0;background:#f2eff8;border-radius:50%;width:34px;height:34px;font-size:20px}
+.jaf-tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}
+.jaf-tabs button{border:0;border-radius:9px;padding:10px 13px;background:#f4f1fa;color:#65558b;font-weight:700;white-space:nowrap}
+.jaf-tabs button.active{background:#7655d9;color:#fff}
+.jaf-search{width:100%;padding:12px;border:1px solid #e7e4ef;border-radius:10px;margin:0 0 12px;font:14px 'DM Sans',sans-serif}
+.jaf-list{display:grid;gap:9px}
+.jaf-person{display:flex;align-items:center;gap:11px;padding:10px;border:1px solid #f0edf5;border-radius:12px}
+.jaf-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:#e9ddff;color:#7655d9;font-weight:800;overflow:hidden}
+.jaf-avatar img{width:100%;height:100%;object-fit:cover}
+.jaf-info{min-width:0;flex:1}
+.jaf-info b{display:block;font-size:13px;color:#29263a}
+.jaf-info small{display:block;color:#888397;font-size:11px;margin-top:3px}
+.jaf-action{border:0;border-radius:8px;padding:9px 11px;background:#7655d9;color:white;font-weight:700;font-size:11px}
+.jaf-action.secondary{background:#f1eef7;color:#65558b}
+.jaf-note{font-size:12px;color:#817b91;padding:14px;text-align:center}
+`;
+document.head.append(friendsStyle);
+const friendsLayer = document.createElement("div");
+friendsLayer.id = "ja-friends-layer";
+friendsLayer.innerHTML = `
+ <section class="jaf-card" role="dialog" aria-modal="true" aria-labelledby="jaf-title">
+  <div class="jaf-head"><strong id="jaf-title">JUDAAV Friends</strong><button class="jaf-close" type="button" aria-label="Close">×</button></div>
+  <div class="jaf-tabs">
+   <button type="button" data-friends-tab="people" class="active">Find people</button>
+   <button type="button" data-friends-tab="requests">Requests <span id="jaf-request-count"></span></button>
+   <button type="button" data-friends-tab="friends">My friends</button>
+  </div>
+  <input class="jaf-search" id="jaf-search" placeholder="Search people by name…" aria-label="Search people">
+  <div class="jaf-list" id="jaf-list"><div class="jaf-note">Loading…</div></div>
+ </section>`;
+document.body.append(friendsLayer);
+const friendsList = friendsLayer.querySelector("#jaf-list");
+const friendsSearch = friendsLayer.querySelector("#jaf-search");
+let friendsTab = "people";
+let cachedPeople = [];
+let cachedRequests = [];
+let cachedFriends = [];
+
+function friendAvatar(person) {
+  const el = document.createElement("span");
+  el.className = "jaf-avatar";
+  if (person.photoURL) {
+    const img = document.createElement("img");
+    img.src = person.photoURL; img.alt = ""; el.append(img);
+  } else el.textContent = (person.name || "U").trim().charAt(0).toUpperCase();
+  return el;
+}
+function friendRow(person, actionText, actionFn, secondary = false) {
+  const row = document.createElement("div"); row.className = "jaf-person";
+  row.append(friendAvatar(person));
+  const info = document.createElement("span"); info.className = "jaf-info";
+  const name = document.createElement("b"); name.textContent = person.name || "JUDAAV member";
+  const bio = document.createElement("small"); bio.textContent = person.bio || "JUDAAV member";
+  info.append(name,bio); row.append(info);
+  if (actionText) {
+    const button = document.createElement("button"); button.className = "jaf-action" + (secondary ? " secondary" : "");
+    button.type = "button"; button.textContent = actionText; button.addEventListener("click", actionFn); row.append(button);
+  }
+  return row;
+}
+function renderFriendsList() {
+  friendsList.replaceChildren();
+  const term = friendsSearch.value.trim().toLowerCase();
+  let items = [];
+  if (friendsTab === "people") {
+    items = cachedPeople.filter(p => (p.name || "").toLowerCase().includes(term));
+    items.forEach(person => {
+      const request = cachedRequests.find(r => r.toUid === person.uid && r.fromUid === auth.currentUser?.uid);
+      const outgoing = person.requestSent;
+      friendsList.append(friendRow(person, outgoing ? "Sent" : "Add friend", () => sendJudaavFriendRequest(person), !!outgoing));
+    });
+  } else if (friendsTab === "requests") {
+    items = cachedRequests.filter(r => r.status === "pending");
+    items.forEach(request => friendsList.append(friendRow(request, "Accept", () => acceptJudaavFriendRequest(request), false)));
+    if (!items.length) friendsList.append(Object.assign(document.createElement("div"), {className:"jaf-note",textContent:"No new friend requests."}));
+  } else {
+    items = cachedFriends.filter(p => (p.name || "").toLowerCase().includes(term));
+    items.forEach(person => friendsList.append(friendRow(person, "Friends ✓", null, true)));
+    if (!items.length) friendsList.append(Object.assign(document.createElement("div"), {className:"jaf-note",textContent:"You have not added friends yet."}));
+  }
+  if (friendsTab === "people" && !items.length) friendsList.append(Object.assign(document.createElement("div"), {className:"jaf-note",textContent:"No matching members found."}));
+  friendsLayer.querySelector("#jaf-request-count").textContent = cachedRequests.filter(r => r.status === "pending").length ? "(" + cachedRequests.filter(r => r.status === "pending").length + ")" : "";
+}
+async function loadJudaavFriends() {
+  const user = auth.currentUser;
+  if (!user) { showAuth("login"); return; }
+  friendsList.innerHTML = '<div class="jaf-note">Loading JUDAAV members…</div>';
+  try {
+    const [peopleSnap, requestsSnap, friendsSnap] = await Promise.all([
+      getDocs(query(collection(db, "publicProfiles"), limit(60))),
+      getDocs(query(collection(db, "friendRequests"), where("toUid", "==", user.uid))),
+      getDocs(collection(db, "users", user.uid, "friends"))
+    ]);
+    cachedPeople = peopleSnap.docs.map(d => d.data()).filter(p => p.uid !== user.uid);
+    cachedRequests = requestsSnap.docs.map(d => ({id:d.id,...d.data()})).filter(r => r.status === "pending");
+    cachedFriends = friendsSnap.docs.map(d => d.data());
+    const friendIds = new Set(cachedFriends.map(p => p.uid));
+    const outgoingSnap = await getDocs(query(collection(db, "friendRequests"), where("fromUid", "==", user.uid)));
+    const outgoing = new Set(outgoingSnap.docs.filter(d => d.data().status === "pending").map(d => d.data().toUid));
+    cachedPeople = cachedPeople.map(p => ({...p, requestSent: outgoing.has(p.uid), alreadyFriend: friendIds.has(p.uid)}))
+      .filter(p => !p.alreadyFriend);
+    renderFriendsList();
+  } catch (error) {
+    friendsList.innerHTML = "";
+    const note = document.createElement("div"); note.className = "jaf-note";
+    note.textContent = error.code === "permission-denied"
+      ? "Firestore rules update karna hoga. Main aapko safe rules dunga."
+      : friendlyError(error);
+    friendsList.append(note);
+  }
+}
+async function sendJudaavFriendRequest(person) {
+  const user = auth.currentUser;
+  if (!user) return showAuth("login");
+  const requestId = user.uid + "_" + person.uid;
+  try {
+    await setDoc(doc(db, "friendRequests", requestId), {
+      fromUid: user.uid, fromName: user.displayName || "JUDAAV member",
+      toUid: person.uid, toName: person.name || "JUDAAV member",
+      status: "pending", createdAt: serverTimestamp()
+    });
+    person.requestSent = true;
+    renderFriendsList();
+  } catch (error) { alert(friendlyError(error)); }
+}
+async function acceptJudaavFriendRequest(request) {
+  const user = auth.currentUser;
+  if (!user) return showAuth("login");
+  try {
+    await setDoc(doc(db, "users", user.uid, "friends", request.fromUid), {
+      uid: request.fromUid, name: request.fromName || "JUDAAV member", addedAt: serverTimestamp()
+    });
+    await setDoc(doc(db, "users", request.fromUid, "friends", user.uid), {
+      uid: user.uid, name: user.displayName || "JUDAAV member", addedAt: serverTimestamp()
+    });
+    await updateDoc(doc(db, "friendRequests", request.id), {status:"accepted", acceptedAt:serverTimestamp()});
+    await loadJudaavFriends();
+  } catch (error) { alert(friendlyError(error)); }
+}
+friendsLayer.querySelectorAll("[data-friends-tab]").forEach(button => button.addEventListener("click", () => {
+  friendsTab = button.dataset.friendsTab;
+  friendsLayer.querySelectorAll("[data-friends-tab]").forEach(b => b.classList.toggle("active", b === button));
+  friendsSearch.hidden = friendsTab !== "people" && friendsTab !== "friends";
+  renderFriendsList();
+}));
+friendsSearch.addEventListener("input", renderFriendsList);
+friendsLayer.querySelector(".jaf-close").addEventListener("click", () => friendsLayer.classList.remove("open"));
+friendsLayer.addEventListener("click", e => { if (e.target === friendsLayer) friendsLayer.classList.remove("open"); });
+async function openJudaavFriends() {
+  if (!auth.currentUser) return showAuth("login");
+  friendsTab = "people";
+  friendsSearch.value = ""; friendsSearch.hidden = false;
+  friendsLayer.querySelectorAll("[data-friends-tab]").forEach(b => b.classList.toggle("active", b.dataset.friendsTab === "people"));
+  friendsLayer.classList.add("open");
+  await loadJudaavFriends();
+}
+document.querySelectorAll('a[href="#friends"]').forEach(link => link.addEventListener("click", event => {
+  event.preventDefault(); openJudaavFriends();
+}));
+document.querySelectorAll(".addfriend").forEach(button => button.addEventListener("click", event => {
+  event.preventDefault(); openJudaavFriends();
+}));
