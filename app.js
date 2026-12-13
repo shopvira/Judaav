@@ -8,3 +8,34 @@ document.querySelectorAll('.comment').forEach(b=>b.onclick=()=>toast('Comments a
 ['messages','allMessages','openChat','mobileChat'].forEach(id=>{const e=document.getElementById(id);if(e)e.onclick=()=>toast('Messaging screen is next on our build list.')});
 const notices={notify:'You’re all caught up!',storyAdd:'Story creation is coming soon.',seeStories:'More stories will appear as people join.',photo:'Photo and video upload is coming soon.',feeling:'Feeling stickers are coming soon.',live:'Live video is planned for a later phase.',filter:'Feed filters will be added soon.'};Object.entries(notices).forEach(([id,msg])=>{const e=document.getElementById(id);if(e)e.onclick=()=>toast(msg)});
 document.querySelectorAll('.chat').forEach(b=>b.onclick=()=>toast('Private chat is coming in the messaging phase.'));document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim())toast('Search is coming soon: '+e.target.value.trim())});
+
+/* JUDAAV Phase 2: working feed search, comments and share preview */
+document.getElementById('search').addEventListener('input',e=>{
+ const q=e.target.value.trim().toLowerCase();
+ document.querySelectorAll('main .post').forEach(post=>{
+  post.hidden=!!q&&!post.textContent.toLowerCase().includes(q);
+ });
+});
+document.querySelectorAll('.comment').forEach(button=>{
+ button.onclick=()=>{
+  const post=button.closest('.post');
+  let area=post.querySelector('.comment-box');
+  if(area){area.remove();return;}
+  area=document.createElement('div');area.className='comment-box';
+  const input=document.createElement('input');input.placeholder='Write a comment…';input.setAttribute('aria-label','Write a comment');
+  const send=document.createElement('button');send.textContent='Send';
+  const list=document.createElement('div');list.className='comment-list';
+  send.onclick=()=>{
+   const value=input.value.trim();if(!value)return toast('Write a comment first.');
+   const item=document.createElement('p');item.textContent='You: '+value;list.append(item);input.value='';toast('Comment added in this preview.');
+  };
+  area.append(input,send,list);post.append(area);input.focus();
+ };
+});
+document.querySelectorAll('.share').forEach(button=>{
+ button.onclick=async()=>{
+  const text='Check out this post on JUDAAV!';
+  try{if(navigator.share){await navigator.share({title:'JUDAAV',text});}else if(navigator.clipboard){await navigator.clipboard.writeText(location.href);toast('Page link copied!');}else{toast('Sharing is not available in this browser.');}}
+  catch(e){if(e.name!=='AbortError')toast('Could not open sharing.');}
+ };
+});
