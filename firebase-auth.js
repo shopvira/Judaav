@@ -23,6 +23,8 @@ const db = getFirestore(app);
 
 const style = document.createElement("style");
 style.textContent = `
+.logout-top{border:0;border-radius:9px;background:#fff0f2;color:#b43c55;padding:9px 12px;font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+
 #judaav-auth-layer{display:none;position:fixed;inset:0;z-index:1000;background:#17132688;align-items:center;justify-content:center;padding:16px;font-family:'DM Sans',sans-serif}
 #judaav-auth-layer.open{display:flex}
 .ja-box{width:min(420px,100%);background:#fff;border-radius:20px;padding:22px;box-shadow:0 20px 70px #17132633}
@@ -142,7 +144,25 @@ form.addEventListener("submit", async e => {
   }
 });
 
+const logoutTop = document.getElementById("logoutTop");
+logoutTop?.addEventListener("click", async () => {
+  logoutTop.disabled = true;
+  logoutTop.textContent = "Logging out…";
+  try {
+    await signOut(auth);
+    profileLayer.classList.remove("open");
+    friendsLayer.classList.remove("open");
+    showAuth("login");
+  } catch (error) {
+    alert(friendlyError(error));
+  } finally {
+    logoutTop.disabled = false;
+    logoutTop.textContent = "Logout";
+  }
+});
+
 onAuthStateChanged(auth, user => {
+  if (logoutTop) logoutTop.hidden = !user;
   if (profileButton) {
     profileButton.textContent = user ? (user.displayName || user.email || "U")[0].toUpperCase() : "S";
     profileButton.title = user ? `Signed in: ${user.email}` : "Login / Sign up";
