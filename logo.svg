@@ -1,1 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 72" role="img" aria-labelledby="title"><title id="title">JUDAAV colorful logo</title><defs><linearGradient id="bubble" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff5f9e"/><stop offset=".48" stop-color="#8b5cf6"/><stop offset="1" stop-color="#21c7c9"/></linearGradient><linearGradient id="word" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f04f8b"/><stop offset=".35" stop-color="#8055df"/><stop offset=".68" stop-color="#268fd6"/><stop offset="1" stop-color="#13a88a"/></linearGradient></defs><rect x="3" y="4" width="64" height="64" rx="21" fill="url(#bubble)"/><path d="M19 25h16a10 10 0 0 1 10 10v2a10 10 0 0 1-10 10h-6l-8 7v-9a10 10 0 0 1-6-9v-1a10 10 0 0 1 4-10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 18h9a10 10 0 0 1 10 10v2a10 10 0 0 1-5 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><text x="78" y="48" font-family="Arial,sans-serif" font-size="30" font-weight="900" letter-spacing=".6" fill="url(#word)">JUDAAV</text><circle cx="250" cy="18" r="4" fill="#ffb547"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 106" role="img" aria-labelledby="title">
+<title id="title">JUDAAV logo</title>
+<defs>
+  <linearGradient id="jgrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#08a9f4"/>
+    <stop offset=".52" stop-color="#3658e8"/>
+    <stop offset="1" stop-color="#7b2bd2"/>
+  </linearGradient>
+  <linearGradient id="swoosh" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#ff7a18"/>
+    <stop offset=".55" stop-color="#ffb000"/>
+    <stop offset="1" stop-color="#ff7a18"/>
+  </linearGradient>
+</defs>
+<path d="M83 13h35l-8 53c-3 22-18 34-40 34-15 0-27-7-34-18l23-18c3 5 7 8 13 8 8 0 13-5 15-14z" fill="url(#jgrad)"/>
+<path d="M13 79C34 48 67 31 119 25c-25 13-45 28-60 46 38-15 73-20 110-16-40 3-82 15-122 35-20 10-38 13-47 8 5-5 9-12 13-19z" fill="url(#swoosh)"/>
+<text x="139" y="66" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="900" letter-spacing="1.2" fill="#10264f">JUDAAV</text>
+<path d="M143 80h198" stroke="#21a8d8" stroke-width="3" stroke-linecap="round"/>
+</svg>
