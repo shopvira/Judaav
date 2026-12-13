@@ -1,6 +1,14 @@
 name: Build JUDAAV Android Demo APK
 
 on:
+  push:
+    paths:
+      - 'index.html'
+      - 'styles.css'
+      - 'app.js'
+      - 'firebase-auth.js'
+      - 'logo.svg'
+      - '.github/workflows/build-android-apk.yml'
   workflow_dispatch:
 
 permissions:
