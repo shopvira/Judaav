@@ -39,3 +39,48 @@ document.querySelectorAll('.share').forEach(button=>{
   catch(e){if(e.name!=='AbortError')toast('Could not open sharing.');}
  };
 });
+
+
+/* JUDAAV Phase 3: demo profile flow (no real authentication yet) */
+const accountModal=document.getElementById('accountModal');
+const profileModal=document.getElementById('profileModal');
+const accountForm=document.getElementById('accountForm');
+let profile=JSON.parse(localStorage.getItem('judaav_demo_profile')||'null');
+function paintProfile(){
+ const name=profile?.name||'S';
+ document.querySelectorAll('.me').forEach(el=>el.textContent=(name[0]||'S').toUpperCase());
+ const welcome=document.querySelector('.welcome b');
+ if(welcome)welcome.textContent=profile?.name?('Welcome, '+profile.name.split(' ')[0]):'Welcome to JUDAAV';
+ if(profile){
+  document.getElementById('profileInitial').textContent=(profile.name[0]||'S').toUpperCase();
+  document.getElementById('profileName').textContent=profile.name;
+  document.getElementById('profileEmail').textContent=profile.email;
+  document.getElementById('profileBio').textContent=profile.bio||'No bio added yet.';
+ }
+}
+function openAccount(){
+ document.getElementById('accountTitle').textContent=profile?'Edit your profile':'Create your JUDAAV profile';
+ document.getElementById('accountName').value=profile?.name||'';
+ document.getElementById('accountEmail').value=profile?.email||'';
+ document.getElementById('accountBio').value=profile?.bio||'';
+ accountModal.classList.add('show');
+}
+document.getElementById('profileBtn').onclick=()=>{
+ if(profile){paintProfile();profileModal.classList.add('show');}
+ else openAccount();
+};
+document.getElementById('accountClose').onclick=()=>accountModal.classList.remove('show');
+document.getElementById('profileClose').onclick=()=>profileModal.classList.remove('show');
+[accountModal,profileModal].forEach(layer=>layer.addEventListener('click',e=>{if(e.target===layer)layer.classList.remove('show')}));
+accountForm.onsubmit=e=>{
+ e.preventDefault();
+ profile={name:document.getElementById('accountName').value.trim(),email:document.getElementById('accountEmail').value.trim(),bio:document.getElementById('accountBio').value.trim()};
+ if(!profile.name||!profile.email)return;
+ localStorage.setItem('judaav_demo_profile',JSON.stringify(profile));
+ accountModal.classList.remove('show');paintProfile();toast('Demo profile saved on this device.');
+};
+document.getElementById('editProfile').onclick=()=>{profileModal.classList.remove('show');openAccount();};
+document.getElementById('signOut').onclick=()=>{
+ localStorage.removeItem('judaav_demo_profile');profile=null;profileModal.classList.remove('show');paintProfile();toast('Demo profile signed out.');
+};
+paintProfile();
