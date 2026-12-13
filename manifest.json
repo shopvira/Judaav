@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "JUDAAV — Connect the world",
+  "short_name": "JUDAAV",
+  "description": "A kinder, closer, more connected world.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#3658e8",
+  "icons": [
+    {
+      "src": "./judaav-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
