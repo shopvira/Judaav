@@ -17,3 +17,5 @@
 .account-dialog h2{text-align:center;font:800 18px Manrope;margin:8px 0}
 .account-dialog #profileEmail,.account-dialog #profileBio{text-align:center;color:#77798a;font-size:12px;overflow-wrap:anywhere}
 .account-secondary{width:100%;margin-top:10px;padding:11px;border:1px solid #e8e5ef;background:white;border-radius:9px;color:#7655d9;font-weight:700;cursor:pointer}
+
+.brand{min-width:200px}.brand img{display:block;width:190px;height:56px;object-fit:contain;object-position:left center}
