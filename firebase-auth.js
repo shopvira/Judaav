@@ -448,13 +448,13 @@ async function acceptJudaavFriendRequest(request) {
   const user = auth.currentUser;
   if (!user) return showAuth("login");
   try {
+    await updateDoc(doc(db, "friendRequests", request.id), {status:"accepted", acceptedAt:serverTimestamp()});
     await setDoc(doc(db, "users", user.uid, "friends", request.fromUid), {
       uid: request.fromUid, name: request.fromName || "JUDAAV member", addedAt: serverTimestamp()
     });
     await setDoc(doc(db, "users", request.fromUid, "friends", user.uid), {
       uid: user.uid, name: user.displayName || "JUDAAV member", addedAt: serverTimestamp()
     });
-    await updateDoc(doc(db, "friendRequests", request.id), {status:"accepted", acceptedAt:serverTimestamp()});
     await loadJudaavFriends();
   } catch (error) { alert(friendlyError(error)); }
 }
