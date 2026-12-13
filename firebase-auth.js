@@ -13,8 +13,8 @@ const firebaseConfig = {
   projectId: "judaav-f5ff4",
   storageBucket: "judaav-f5ff4.firebasestorage.app",
   messagingSenderId: "868427301865",
-  appId: "1:868427301865:web:cd90244d7b128d350bc178",
-  measurementId: "G-209LZBK7PW"
+  appId: "1:868427301865:web:e44037c3ccf1520d0bc178",
+  measurementId: "G-GNXB5KZNX9"
 };
 
 const app = initializeApp(firebaseConfig);
