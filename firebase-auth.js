@@ -169,6 +169,7 @@ profileStyle.textContent = `
 .jap-form input,.jap-form textarea{width:100%;padding:12px;border:1px solid #e7e4ef;border-radius:9px;font:13px 'DM Sans',sans-serif;outline-color:#7655d9}
 .jap-form textarea{min-height:85px;resize:vertical}
 .jap-save{border:0;border-radius:10px;background:#7655d9;color:white;padding:13px;font-weight:800;font-size:13px}
+.jap-logout{width:100%;border:1px solid #eee8f6;border-radius:10px;background:#fff;color:#b43c55;padding:12px;font-weight:800;font-size:13px}
 .jap-status{font-size:12px;line-height:1.5;color:#7655d9;min-height:17px;overflow-wrap:anywhere}
 `;
 document.head.append(profileStyle);
@@ -182,6 +183,7 @@ profileLayer.innerHTML = `
    <label>Full name<input id="jap-name" maxlength="60" required placeholder="Your name"></label>
    <label>About you<textarea id="jap-bio" maxlength="160" placeholder="Write a short bio (up to 160 characters)"></textarea></label>
    <button class="jap-save" type="submit">Save profile</button>
+   <button class="jap-logout" id="jap-logout" type="button">Sign out</button>
    <div class="jap-status" role="status" aria-live="polite"></div>
   </form>
  </section>`;
@@ -248,6 +250,22 @@ async function openJudaavProfile() {
 }
 
 profileLayer.querySelector(".jap-close").addEventListener("click", () => profileLayer.classList.remove("open"));
+profileLayer.querySelector("#jap-logout").addEventListener("click", async () => {
+  const logoutButton = profileLayer.querySelector("#jap-logout");
+  logoutButton.disabled = true;
+  logoutButton.textContent = "Signing out…";
+  japStatus.textContent = "";
+  try {
+    await signOut(auth);
+    profileLayer.classList.remove("open");
+    showAuth("login");
+  } catch (error) {
+    japStatus.textContent = friendlyError(error);
+  } finally {
+    logoutButton.disabled = false;
+    logoutButton.textContent = "Sign out";
+  }
+});
 profileLayer.addEventListener("click", event => { if (event.target === profileLayer) profileLayer.classList.remove("open"); });
 japFile.addEventListener("change", () => {
   const file = japFile.files?.[0];
